@@ -1334,7 +1334,6 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
 
         1. Let |url| be the result of <a lt="URL parser">parsing</a> |url| with [=this=]'s <a>relevant settings object</a>'s <a>API base URL</a>.
         1. If |url| is failure, return a <a>promise</a> rejected with a <code>TypeError</code>.
-        1. If |url| is <code>about:blank</code>, return a <a>promise</a> rejected with a <code>TypeError</code>.
         1. If [=this=]'s associated [=Client/service worker client=]'s <a>active service worker</a> is not [=this=]'s <a>relevant global object</a>'s [=ServiceWorkerGlobalScope/service worker=], return a <a>promise</a> rejected with a <code>TypeError</code>.
         1. Let |serviceWorkerEventLoop| be the [=current global object=]'s [=event loop=].
         1. Let |promise| be a new <a>promise</a>.
@@ -1343,15 +1342,27 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
             1. If |browsingContext|'s [=associated document=] is not [=Document/fully active=], [=queue a task=] to reject |promise| with a `TypeError`, on |serviceWorkerEventLoop| using the [=DOM manipulation task source=], and abort these steps.
             1. *HandleNavigate*: [=Navigate=] |browsingContext| to |url|, using |browsingContext|'s [=associated document=], with [=exceptionsEnabled=] true.
             1. If the algorithm steps invoked in the step labeled *HandleNavigate* [=throws=] an exception, [=queue a task=] to reject |promise| with the exception, on |serviceWorkerEventLoop| using the [=DOM manipulation task source=], and abort these steps.
-            1. Let |frameType| be the result of running [=Get Frame Type=] with |browsingContext|.
-            1. Let |visibilityState| be |browsingContext|'s <a>active document</a>'s {{Document/visibilityState}} attribute value.
-            1. Let |focusState| be the result of running the [=has focus steps=] with |browsingContext|'s [=active document=].
-            1. Let |ancestorOriginsList| be |browsingContext|'s [=active document=]'s [=Document/ancestor origins list=]'s associated list.
-            1. [=Queue a task=] to run the following steps on |serviceWorkerEventLoop| using the [=DOM manipulation task source=]:
-                1. If |browsingContext|'s {{Window}} object's <a>environment settings object</a>'s <a>creation URL</a>'s [=url/origin=] is not the <a lt="same origin">same</a> as the [=ServiceWorkerGlobalScope/service worker=]'s [=environment settings object/origin=], resolve |promise| with null and abort these steps.
-                1. Let |windowClient| be the result of running [=Create Window Client=] with [=this=]'s [=Client/service worker client=], |frameType|, |visibilityState|, |focusState|, and |ancestorOriginsList|.
-                1. Resolve |promise| with |windowClient|.
+            1. Let |oldDocument| be |browsingContext|'s [=active document=].
+            1. Run the following substeps [=in parallel=]:
+                1. Wait until the navigation started in the step labeled *HandleNavigate* has either completed or been abandoned. The navigation completes when it changes |browsingContext|'s [=active document=], or, for a fragment navigation, when the fragment navigation finishes. The navigation is abandoned if it ends without completing, for example because it was canceled, was replaced by another navigation, or was handed off to external software.
+                1. [=Queue a task=] to run the following steps on [=this=]'s associated [=Client/service worker client=]'s [=responsible event loop=] using the [=DOM manipulation task source=]:
+                    1. If the navigation was abandoned, [=queue a task=] to resolve |promise| with null, on |serviceWorkerEventLoop| using the [=DOM manipulation task source=], and abort these steps.
+                    1. Let |document| be |browsingContext|'s [=active document=].
+                    1. Let |documentOrigin| be |document|'s [=Document/origin=].
+                    1. Let |hasCrossOriginRedirects| be true if |document| is not |oldDocument| and |document|'s [=was created via cross-origin redirects=] is true, and false otherwise.
+                    1. Let |frameType| be the result of running [=Get Frame Type=] with |browsingContext|.
+                    1. Let |visibilityState| be |document|'s {{Document/visibilityState}} attribute value.
+                    1. Let |focusState| be the result of running the [=has focus steps=] with |document|.
+                    1. Let |ancestorOriginsList| be |document|'s [=Document/ancestor origins list=]'s associated list.
+                    1. [=Queue a task=] to run the following steps on |serviceWorkerEventLoop| using the [=DOM manipulation task source=]:
+                        1. If |browsingContext|'s {{Window}} object's <a>environment settings object</a>'s <a>creation URL</a>'s [=url/origin=] is not the <a lt="same origin">same</a> as the [=ServiceWorkerGlobalScope/service worker=]'s [=environment settings object/origin=], resolve |promise| with null and abort these steps.
+                        1. If |documentOrigin| is not [=same origin=] with the [=ServiceWorkerGlobalScope/service worker=]'s [=environment settings object/origin=], resolve |promise| with null and abort these steps.
+                        1. If |hasCrossOriginRedirects| is true, resolve |promise| with null and abort these steps.
+                        1. Let |windowClient| be the result of running [=Create Window Client=] with [=this=]'s [=Client/service worker client=], |frameType|, |visibilityState|, |focusState|, and |ancestorOriginsList|.
+                        1. Resolve |promise| with |windowClient|.
         1. Return |promise|.
+
+      Note: Apart from the cases above that return a rejected promise, a navigation that does not result in a same-origin document resolves the promise with null rather than rejecting it. This includes navigations that end in a [=network error=], such as those blocked as mixed content or to a `file:` URL, which result in an error document with an [=opaque origin=], and navigations to <code>about:blank</code>, whose [=creation URL=]'s [=url/origin=] is an [=opaque origin=]. Because a {{Document}}'s [=was created via cross-origin redirects=] reflects every URL in the redirect chain, a navigation that redirects to another origin and then back to the [=ServiceWorkerGlobalScope/service worker=]'s origin also resolves with null, so the redirect chain is not revealed.
     </section>
   </section>
 
