@@ -7,7 +7,7 @@
   <link href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED" rel="stylesheet">
   <meta content="Bikeshed version e0b165ae4, updated Mon Nov 2 15:16:49 2026 -0800" name="generator">
   <link href="https://www.w3.org/TR/service-workers/" rel="canonical">
-  <meta content="05701dbcd18f15b38ece4c3acca6480e0e201193" name="revision">
+  <meta content="35a35d3f168d3ebf00367afbdc1facfd6ae97228" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>/* Boilerplate: style-autolinks */
@@ -1003,7 +1003,7 @@ var[data-var-color="6"] { --var-vg: #FFBCF2; }
 </p>
    <h1 class="no-ref p-name" id="title">Service Workers Nightly</h1>
    <p id="w3c-state"><a href="https://www.w3.org/standards/types/#ED">Editor’s Draft</a>,
-    <time class="dt-updated" datetime="2026-11-23">23 November 2026</time></p>
+    <time class="dt-updated" datetime="2026-12-07">7 December 2026</time></p>
    <details open>
     <summary>More details about this document</summary>
     <div data-fill-with="spec-metadata">
@@ -4611,9 +4611,6 @@ self<c- p>.</c->addEventListener<c- p>(</c-><c- u>"fetch"</c-><c- p>,</c-> event
        <p>To <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#fetching-scripts-perform-fetch" id="ref-for-fetching-scripts-perform-fetch①">perform the fetch hook</a> given <var>request</var>, run the following steps:</p>
        <ol>
         <li data-md>
-         <p>Append `<code>Service-Worker</code>`/`<code>script</code>` to <var>request</var>’s <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-request-header-list" id="ref-for-concept-request-header-list">header list</a>.</p>
-         <p class="note" role="note"><span class="marker">Note:</span> See the definition of the Service-Worker header in Appendix B: Extended HTTP headers.</p>
-        <li data-md>
          <p>Set <var>request</var>’s <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-request-cache-mode" id="ref-for-concept-request-cache-mode①">cache mode</a> to "<code>no-cache</code>" if any of the following are true:</p>
          <ul>
           <li data-md>
@@ -4628,6 +4625,10 @@ self<c- p>.</c->addEventListener<c- p>(</c-><c- u>"fetch"</c-><c- p>,</c-> event
          <p>Set <var>request</var>’s <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#request-service-workers-mode" id="ref-for-request-service-workers-mode②">service-workers mode</a> to "<code>none</code>".</p>
         <li data-md>
          <p>If the <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#fetching-scripts-is-top-level" id="ref-for-fetching-scripts-is-top-level">isTopLevel</a> flag is unset, then return the result of <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-fetch" id="ref-for-concept-fetch①⓪">fetching</a> <var>request</var>.</p>
+        <li data-md>
+         <p>Append `<code>Service-Worker</code>`/`<code>script</code>` to <var>request</var>’s <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-request-header-list" id="ref-for-concept-request-header-list">header list</a>.</p>
+         <p class="note" role="note"><span class="marker">Note:</span> See the definition of the Service-Worker header in Appendix B: Extended HTTP headers.</p>
+         <p class="note" role="note"><span class="marker">Note:</span> The header is only added to the request for the top-level script. As with scripts fetched by <a data-link-type="functionish" href="#importscripts-method" id="ref-for-importscripts-method②">importScripts()</a>, modules statically imported by a module service worker are fetched without it, so the header does not cause a CORS preflight for a cross-origin import.</p>
         <li data-md>
          <p>Set <var>request</var>’s <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-request-redirect-mode" id="ref-for-concept-request-redirect-mode">redirect mode</a> to "<code>error</code>".</p>
         <li data-md>
@@ -4735,7 +4736,7 @@ self<c- p>.</c->addEventListener<c- p>(</c-><c- u>"fetch"</c-><c- p>,</c-> event
              <p>If <var>fetchedResponse</var>’s <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-response-cache-state" id="ref-for-concept-response-cache-state②">cache state</a> is not "<code>local</code>", set <var>registration</var>’s <a data-link-type="dfn" href="#dfn-last-update-check-time" id="ref-for-dfn-last-update-check-time④">last update check time</a> to the current time.</p>
             <li data-md>
              <p>If <var>fetchedResponse</var> is a <a data-link-type="dfn" href="#dfn-bad-import-script-response" id="ref-for-dfn-bad-import-script-response①">bad import script response</a>, continue.</p>
-             <p class="note" role="note"><span class="marker">Note:</span> Bad responses for <a data-link-type="functionish" href="#importscripts-method" id="ref-for-importscripts-method②">importScripts()</a> are ignored for the purpose of the byte-to-byte check. Only good responses for the incumbent worker and good responses for the potential update worker are considered. See <a href="https://github.com/w3c/ServiceWorker/issues/1374">issue #1374</a> for some rationale.</p>
+             <p class="note" role="note"><span class="marker">Note:</span> Bad responses for <a data-link-type="functionish" href="#importscripts-method" id="ref-for-importscripts-method③">importScripts()</a> are ignored for the purpose of the byte-to-byte check. Only good responses for the incumbent worker and good responses for the potential update worker are considered. See <a href="https://github.com/w3c/ServiceWorker/issues/1374">issue #1374</a> for some rationale.</p>
             <li data-md>
              <p>If <var>fetchedResponse</var>’s <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-response-body" id="ref-for-concept-response-body①①">body</a> is not byte-for-byte identical with <var>storedResponse</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/urls-and-fetching.html#unsafe-response" id="ref-for-unsafe-response②">unsafe response</a>’s <a data-link-type="dfn" href="https://fetch.spec.whatwg.org/#concept-response-body" id="ref-for-concept-response-body①②">body</a>, set <var>hasUpdatedResources</var> to true.</p>
              <p class="note" role="note"><span class="marker">Note:</span> The control does not break the loop in this step to continue with all the imported scripts to populate the cache.</p>
@@ -9870,7 +9871,7 @@ let dfnPanelData = {
 "handle-fetch": {"dfnID":"handle-fetch","dfnText":"Handle Fetch","external":false,"refSections":[{"refs":[{"id":"ref-for-handle-fetch\u2460"}],"title":"3.4.3. register(scriptURL, options)"},{"refs":[{"id":"ref-for-handle-fetch\u2461"},{"id":"ref-for-handle-fetch\u2462"}],"title":"4.6.7. event.respondWith(r)"},{"refs":[{"id":"ref-for-handle-fetch\u2463"},{"id":"ref-for-handle-fetch\u2464"}],"title":"4.8. Events"},{"refs":[{"id":"ref-for-handle-fetch\u2465"}],"title":"6.7. Implementer Concerns"},{"refs":[{"id":"ref-for-handle-fetch\u2466"}],"title":"Handle Fetch"}],"url":"#handle-fetch"},
 "handle-service-worker-client-unload": {"dfnID":"handle-service-worker-client-unload","dfnText":"Handle Service Worker Client Unload","external":false,"refSections":[{"refs":[{"id":"ref-for-handle-service-worker-client-unload"}],"title":"4.3.4. claim()"},{"refs":[{"id":"ref-for-handle-service-worker-client-unload\u2460"}],"title":"Install"},{"refs":[{"id":"ref-for-handle-service-worker-client-unload\u2461"}],"title":"Unregister"}],"url":"#handle-service-worker-client-unload"},
 "handle-user-agent-shutdown": {"dfnID":"handle-user-agent-shutdown","dfnText":"Handle User Agent Shutdown","external":false,"refSections":[{"refs":[{"id":"ref-for-handle-user-agent-shutdown"}],"title":"2.7. User Agent Shutdown"}],"url":"#handle-user-agent-shutdown"},
-"importscripts-method": {"dfnID":"importscripts-method","dfnText":"importScripts(urls)","external":false,"refSections":[{"refs":[{"id":"ref-for-importscripts-method"}],"title":"6.3.1. Origin restriction"},{"refs":[{"id":"ref-for-importscripts-method\u2460"}],"title":"6.3.2. importScripts(urls)"},{"refs":[{"id":"ref-for-importscripts-method\u2461"}],"title":"Update"}],"url":"#importscripts-method"},
+"importscripts-method": {"dfnID":"importscripts-method","dfnText":"importScripts(urls)","external":false,"refSections":[{"refs":[{"id":"ref-for-importscripts-method"}],"title":"6.3.1. Origin restriction"},{"refs":[{"id":"ref-for-importscripts-method\u2460"}],"title":"6.3.2. importScripts(urls)"},{"refs":[{"id":"ref-for-importscripts-method\u2461"},{"id":"ref-for-importscripts-method\u2462"}],"title":"Update"}],"url":"#importscripts-method"},
 "install": {"dfnID":"install","dfnText":"Install","external":false,"refSections":[{"refs":[{"id":"ref-for-install"}],"title":"3.5. Events"},{"refs":[{"id":"ref-for-install\u2460"}],"title":"4.8. Events"},{"refs":[{"id":"ref-for-install\u2461"}],"title":"Update"}],"url":"#install"},
 "installevent": {"dfnID":"installevent","dfnText":"InstallEvent","external":false,"refSections":[{"refs":[{"id":"ref-for-installevent"}],"title":"4.5. InstallEvent"},{"refs":[{"id":"ref-for-installevent\u2460"}],"title":"4.8. Events"},{"refs":[{"id":"ref-for-installevent\u2461"}],"title":"Install"}],"url":"#installevent"},
 "is-async-module": {"dfnID":"is-async-module","dfnText":"Is Async Module","external":false,"refSections":[{"refs":[{"id":"ref-for-is-async-module"}],"title":"Update"},{"refs":[{"id":"ref-for-is-async-module\u2460"}],"title":"Is Async Module"}],"url":"#is-async-module"},
