@@ -136,7 +136,8 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
     type: dfn
         text: storage key; url: storage-key
         text: obtain a storage key; url: obtain-a-storage-key
-        text: storage key/equals; url: storage-key-equals
+        text: storage key/equals; url: storage-key-equal
+        text: origin; for: storage key; url: storage-key-origin
 </pre>
 
 <pre class="biblio">
@@ -2555,11 +2556,11 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
 
     A <a>job</a> has an <dfn id="dfn-job-update-via-cache-mode">update via cache mode</dfn>, which is "`imports`", "`all`", or "`none`".
 
-    A <a>job</a> has a <dfn id="dfn-job-client">client</dfn> (a [=/service worker client=]). It is initially null.
+    A <a>job</a> has a <dfn id="dfn-job-client">client</dfn> (a [=/service worker client=] or null). It is initially null.
 
     A <a>job</a> has a <dfn>referrer</dfn> (a [=/URL=] or null).
 
-    A <a>job</a> has a <dfn id="dfn-job-promise">job promise</dfn> (a <a>promise</a>). It is initially null.
+    A <a>job</a> has a <dfn id="dfn-job-promise">job promise</dfn> (a <a>promise</a> or null). It is initially null.
 
     A [=job=] has a <dfn id="dfn-containing-job-queue">containing job queue</dfn> (a [=job queue=] or null). It is initially null.
 
@@ -2569,7 +2570,7 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
   </div>
 
 
-  Two <a>jobs</a> are <dfn id="dfn-job-equivalent">equivalent</dfn> when their <a>job type</a> is the same and:
+  Two <a>jobs</a> are <dfn id="dfn-job-equivalent">equivalent</dfn> when their <a>job type</a> is the same, their [=job/storage key|storage keys=] are [=storage key/equals|equal=], and:
 
     * For *register* and *update* <a>jobs</a>, their [=job/scope url=], [=job/script url=], [=job/worker type=], and [=job/update via cache mode=] are the same.
     * For *unregister* <a>jobs</a>, their [=job/scope url=] is the same.
@@ -2600,8 +2601,8 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
       :: |storage key|, a [=/storage key=]
       :: |scopeURL|, a [=/URL=]
       :: |scriptURL|, a [=/URL=]
-      :: |promise|, a <a>promise</a>
-      :: |client|, a [=/service worker client=]
+      :: |promise|, a <a>promise</a> or null
+      :: |client|, a [=/service worker client=] or null
       : Output
       :: |job|, a <a>job</a>
 
@@ -2633,7 +2634,7 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
           1. Invoke [=Run Job=] with |jobQueue|.
       1. Else:
           1. Let |lastJob| be the element at the back of |jobQueue|.
-          1. If |job| is [=equivalent=] to |lastJob| and |lastJob|'s [=job/job promise=] has not settled, append |job| to |lastJob|'s [=list of equivalent jobs=].
+          1. If |job| is [=equivalent=] to |lastJob|, |lastJob|'s [=job/job promise=] is not null, and |lastJob|'s [=job/job promise=] has not settled, append |job| to |lastJob|'s [=list of equivalent jobs=].
           1. Else, set |job|'s [=containing job queue=] to |jobQueue|, and [=queue/enqueue=] |job| to |jobQueue|.
   </section>
 
@@ -2803,6 +2804,10 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
       1. Set |scopeURL| to the result of running [=Validate and Normalize a Service Worker URL=] with |scopeURL|.
       1. If |scopeURL| is failure, return.
       1. If |scriptURL|'s [=url/origin=] and |scopeURL|'s [=url/origin=] are not [=same origin=], return.
+      1. If |storageKey|'s [=storage key/origin=] and |scriptURL|'s [=url/origin=] are not [=same origin=], return.
+
+          Note: Specifications invoking this algorithm are responsible for providing a |storageKey| with appropriate isolation (such as partitioning or a dedicated key) for their use case, including avoiding unintended collisions with page-initiated [=/service worker registrations=] or registrations created by other specifications.
+
       1. If the result of running <a>potentially trustworthy origin</a> with |scriptURL|'s [=url/origin=] as the argument is <code>Not Trustworthy</code>, return.
       1. Let |job| be the result of running <a>Create Job</a> with *register*, |storageKey|, |scopeURL|, |scriptURL|, null, and null.
       1. Set |job|'s [=job/worker type=] to |workerType|.
@@ -2838,7 +2843,7 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
 
           Issue: Using the to-be-created [=environment settings object=] rather than a concrete [=environment settings object=]. This is used due to the unique processing model of service workers compared to the processing model of other [=web workers=]. The script fetching algorithms of HTML standard originally designed for other [=web workers=] require an [=environment settings object=] of the execution environment, but service workers fetch a script separately in the [=Update=] algorithm before the script later runs multiple times through the [=Run Service Worker=] algorithm.
 
-          Issue: The [=fetch a classic worker script=] algorithm and the [=fetch a module worker script graph=] algorithm in HTML take |job|’s [=job/client=] as an argument. |job|’s [=job/client=] is null when passed from the [=Soft Update=] algorithm.
+          Issue: The [=fetch a classic worker script=] algorithm and the [=fetch a module worker script graph=] algorithm in HTML take |job|’s [=job/client=] as an argument. |job|’s [=job/client=] is null for jobs created by the [=Soft Update=] and [=Register a Service Worker=] algorithms.
 
           To [=fetching scripts/perform the fetch hook=] given |request|, run the following steps:
 
@@ -2978,7 +2983,6 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
       1. Set |registration|'s [=service worker registration/update via cache mode=] to |job|'s [=job/update via cache mode=].
       1. Run the <a>Update Registration State</a> algorithm passing |registration|, "<code>installing</code>" and |worker| as the arguments.
       1. Run the <a>Update Worker State</a> algorithm passing |registration|'s <a>installing worker</a> and "`installing`" as the arguments.
-      1. Assert: |job|'s [=job/job promise=] is not null.
       1. Invoke [=Resolve Job Promise=] with |job| and |registration|.
       1. Let |settingsObjects| be all [=environment settings objects=] whose [=environment settings object/origin=] is |registration|'s [=service worker registration/scope url=]'s [=url/origin=].
       1. For each |settingsObject| of |settingsObjects|, [=queue a task=] on |settingsObject|'s [=responsible event loop=] in the [=DOM manipulation task source=] to run the following steps:
