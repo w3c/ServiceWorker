@@ -2173,14 +2173,17 @@ spec: storage; urlPrefix: https://storage.spec.whatwg.org/
                 1. If |fieldValue| matches "`*`", return [=a promise rejected with=] a `TypeError`.
         1. If |innerResponse|'s [=response/body=] is [=ReadableStream/disturbed=] or [=ReadableStream/locked=], return [=a promise rejected with=] a `TypeError`.
         1. Let |clonedResponse| be a [=response/clone=] of |innerResponse|.
-        1. Let |bodyReadPromise| be [=a promise resolved with=] undefined.
+        1. Let |bodyReadPromise| be [=a new promise=].
         1. If |innerResponse|'s [=response/body=] is non-null, run these substeps:
             1. Let |stream| be |innerResponse|'s [=response/body=]'s [=body/stream=].
             1. Let |reader| be the result of [=ReadableStream/getting a reader=] for |stream|.
-            1. Set |bodyReadPromise| to the result of [=ReadableStreamDefaultReader/reading all bytes=] from |reader|.
+            1. Let |successSteps|, given a [=byte sequence=], be to resolve |bodyReadPromise| with undefined.
+            1. Let |failureSteps|, given |error|, be to reject |bodyReadPromise| with |error|.
+            1. [=ReadableStreamDefaultReader/Read all bytes=] from |reader|, given |successSteps| and |failureSteps|.
 
             Note: This ensures that |innerResponse|'s [=response/body=] is [=ReadableStream/locked=], and we have a full buffered copy of the body in |clonedResponse|. An implementation could optimize by streaming directly to disk rather than memory.
 
+        1. Else, resolve |bodyReadPromise| with undefined.
         1. Let |operations| be an empty [=list=].
         1. Let |operation| be a [=cache batch operation=].
         1. Set |operation|'s [=cache batch operation/type=] to "`put`".
